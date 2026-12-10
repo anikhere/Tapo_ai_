@@ -39,26 +39,7 @@ def get_events():
     conn.close()
     return events
 
-
-# create_database()
-# print("Table created")
-
-# insert_event(1, "ENTRY", 0.95)
-print("Event inserted successfully")
-print(get_events())
-insert_event(11, "ENTRY", 0.95)
-
-print("Today's records:")
-
-conn = sqlite3.connect(DB_PATH)
-cursor = conn.cursor()
-
-cursor.execute("""
-    SELECT * FROM activity_logs
-    WHERE DATE(timestamp) = DATE('now', 'localtime')
-""")
-
-print(cursor.fetchall())
-
-conn.close()
-
+if __name__ == "__main__":
+    create_database()
+    print("Database ready")
+    print(get_events())
