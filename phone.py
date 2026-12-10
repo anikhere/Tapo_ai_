@@ -1,47 +1,21 @@
 
-import cv2
 import time
-from ultralytics import YOLO
-import config
 from Database.office import insert_event
 
-model = YOLO(config.MODEL_PATH)
 
-last_alert = {}
-phone_counter = {}
+def process_phone_use(results, state):
 
-cap = cv2.VideoCapture(config.VIDEO_PATH)
-
-while True:
-    success, frame = cap.read()
-
-    if not success:
-        print("Video ended")
-        break
-
-    frame = cv2.resize(frame, (960, 540))
-
-    results = model.track(
-        frame,
-        conf=0.20,
-        classes=[0, 67],
-        tracker="bytetrack.yaml",
-        persist=True,
-        imgsz=config.IMAGE_SIZE,
-        device="cpu",
-        verbose=False
-    )
-
-    box = results[0].boxes
+    boxes = results[0].boxes
 
     people = []
     phones = []
     matched_people = set()
 
-    if box.id is not None:
-        ids = box.id.int().cpu().tolist()
-        classes = box.cls.int().cpu().tolist()
-        coordinates = box.xyxy.cpu().tolist()
+    if boxes.id is not None:
+
+        ids = boxes.id.int().cpu().tolist()
+        classes = boxes.cls.int().cpu().tolist()
+        coordinates = boxes.xyxy.cpu().tolist()
 
         for obj_id, cls, coord in zip(ids, classes, coordinates):
 
@@ -50,8 +24,6 @@ while True:
 
             elif cls == 67:
                 phones.append((obj_id, coord))
-
-    output = results[0].plot()
 
     for ph_id, ph_coord in phones:
 
@@ -71,30 +43,24 @@ while True:
 
                 matched_people.add(pe_id)
 
-                phone_counter[pe_id] = phone_counter.get(pe_id, 0) + 1
+                state["phone_counter"][pe_id] = (
+                    state["phone_counter"].get(pe_id, 0) + 1
+                )
 
-                if phone_counter[pe_id] >= 10:
+                if state["phone_counter"][pe_id] >= 10:
 
                     current_time = time.time()
+
+                    last_alert = state["last_alert"]
 
                     if pe_id not in last_alert or current_time - last_alert[pe_id] > 30:
 
                         insert_event(pe_id, "PHONE_USE")
-
                         last_alert[pe_id] = current_time
 
-                        print(f"Phone use event saved for Person {pe_id}")
+                        print(f"Phone use saved for Person {pe_id}")
 
-    # Reset counter when no phone match occurs in this frame
-    for pe_id in list(phone_counter.keys()):
+    for pe_id in list(state["phone_counter"].keys()):
 
         if pe_id not in matched_people:
-            phone_counter[pe_id] = 0
-
-    cv2.imshow("Phone Detection", output)
-
-    if cv2.waitKey(25) & 0xFF == ord("q"):
-        break
-
-cap.release()
-cv2.destroyAllWindows()
+            state["phone_counter"][pe_id] = 0
