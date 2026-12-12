@@ -12,7 +12,7 @@ last_event = {}
 COOLDOWN = 3
 
 
-def check_direction(person_id, curr_y):
+def check_direction(person_id, curr_y, session_id):
 
     cur_side = OUTSIDE if curr_y < line_y else INSIDE
 
@@ -26,11 +26,17 @@ def check_direction(person_id, curr_y):
 
             if prev_side == OUTSIDE and cur_side == INSIDE:
                 print("Entry")
-                insert_event(person_id, "ENTRY")
+                insert_event(
+                    person_id, "ENTRY",
+                    session_id=session_id
+                )
 
             elif prev_side == INSIDE and cur_side == OUTSIDE:
                 print("Exit")
-                insert_event(person_id, "EXIT")
+                insert_event(
+                    person_id, "EXIT",
+                    session_id=session_id
+                )
 
             last_event[person_id] = current_time
 

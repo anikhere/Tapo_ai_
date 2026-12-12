@@ -2,11 +2,16 @@
 import cv2
 from ultralytics import YOLO
 import config
-
+import uuid
 from open import process_entry_exit
 from phone import process_phone_use
-from Database.office import create_database
-
+from Database.office import (
+    create_database,
+    create_employee_table,
+    create_tracking_mapping_table,
+    update_active_tracks,
+    save_camera_session
+)
 
 def start_camera(rtsp_url=None):
 
@@ -17,10 +22,16 @@ def start_camera(rtsp_url=None):
     if not cap.isOpened():
         print("Could not connect to camera")
         return
-
-    print("Camera connected")
+    
 
     create_database()
+    create_employee_table()
+    create_tracking_mapping_table()
+    session_id = str(uuid.uuid4())
+    save_camera_session(session_id)
+
+    print("Camera Session:", session_id)
+    print("Camera connected")
 
     model = YOLO(config.MODEL_PATH)
 
@@ -51,10 +62,25 @@ def start_camera(rtsp_url=None):
             device=config.DEVICE,
             verbose=False
         )
+        boxes = results[0].boxes
 
-        process_entry_exit(results, positions)
+        tracking_ids = []
 
-        process_phone_use(results, state)
+        if boxes.id is not None:
+
+            ids = boxes.id.int().cpu().tolist()
+            classes = boxes.cls.int().cpu().tolist()
+
+            for track_id, cls in zip(ids, classes):
+
+                if cls == 0:
+                    tracking_ids.append(track_id)
+
+        update_active_tracks(session_id, tracking_ids)
+
+        process_entry_exit(results, positions,session_id)
+
+        process_phone_use(results, state, session_id)
 
         output = results[0].plot()
         output = results[0].plot()
@@ -70,3 +96,5 @@ def start_camera(rtsp_url=None):
 
     cap.release()
     cv2.destroyAllWindows()
+if __name__ == "__main__":
+    start_camera()

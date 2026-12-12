@@ -1,7 +1,7 @@
 from entry_exit import check_direction
 
 
-def process_entry_exit(results, positions):
+def process_entry_exit(results, positions, session_id):
 
     boxes = results[0].boxes
 
@@ -24,6 +24,6 @@ def process_entry_exit(results, positions):
         prev_y = positions.get(person_id)
 
         if prev_y is not None:
-            check_direction(person_id, curr_y)
+            check_direction(person_id, curr_y, session_id)
 
         positions[person_id] = curr_y

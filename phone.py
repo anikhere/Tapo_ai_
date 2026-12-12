@@ -3,7 +3,7 @@ import time
 from Database.office import insert_event
 
 
-def process_phone_use(results, state):
+def process_phone_use(results, state, session_id):
 
     boxes = results[0].boxes
 
@@ -55,7 +55,11 @@ def process_phone_use(results, state):
 
                     if pe_id not in last_alert or current_time - last_alert[pe_id] > 30:
 
-                        insert_event(pe_id, "PHONE_USE")
+                        insert_event(
+                            pe_id,
+                            "PHONE_USE",
+                            session_id=session_id
+                        )
                         last_alert[pe_id] = current_time
 
                         print(f"Phone use saved for Person {pe_id}")
