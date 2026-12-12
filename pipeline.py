@@ -57,6 +57,11 @@ def start_camera(rtsp_url=None):
         process_phone_use(results, state)
 
         output = results[0].plot()
+        output = results[0].plot()
+
+        cv2.line(output, (0, 250), (960, 250), (0, 0, 255), 2)
+
+        cv2.imshow("AI CCTV Monitoring", output)
 
         cv2.imshow("AI CCTV Monitoring", output)
 

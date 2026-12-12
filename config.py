@@ -3,7 +3,7 @@ import os
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
-VIDEO_PATH = os.path.join(BASE_DIR, "datasets/phones.mp4")
+VIDEO_PATH = os.path.join(BASE_DIR, "datasets/office2.mp4")
 
 MODEL_PATH = "yolo26n.pt"
 

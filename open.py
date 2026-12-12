@@ -19,6 +19,7 @@ def process_entry_exit(results, positions):
 
         x1, y1, x2, y2 = box
         curr_y = (y1 + y2) / 2
+        print(person_id, "Y position:", curr_y)
 
         prev_y = positions.get(person_id)
 
