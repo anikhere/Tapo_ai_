@@ -5,3 +5,6 @@ __pycache__/
 *.mp4
 *.avi
 *.db
+media/
+dashboard/node_modules/
+dashboard/.next/

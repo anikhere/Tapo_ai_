@@ -4,6 +4,7 @@ import config
 import uuid
 from open import process_entry_exit
 from phone import process_phone_use
+from recorder import Recorder
 from Database.office import (
     create_database,
     create_employee_table,
@@ -35,6 +36,9 @@ def start_camera(rtsp_url=None):
     model = YOLO(config.MODEL_PATH)
 
     positions = {}
+
+    is_file = not str(source).lower().startswith(("rtsp", "http"))
+    recorder = Recorder((cap.get(cv2.CAP_PROP_FPS) or 25) if is_file else None)
 
     state = {
         "last_alert": {},
@@ -79,10 +83,11 @@ def start_camera(rtsp_url=None):
 
         process_entry_exit(results, positions,session_id)
 
-        process_phone_use(results, state, session_id)
-
         output = results[0].plot()
-        
+        recorder.add(output)
+
+        for person_id, box in process_phone_use(results, state, session_id):
+            recorder.trigger(person_id, session_id, output, box)
 
         cv2.line(output, (0, 250), (960, 250), (0, 0, 255), 2)
 
@@ -93,6 +98,7 @@ def start_camera(rtsp_url=None):
         if cv2.waitKey(25) & 0xFF == ord("q"):
             break
 
+    recorder.close()
     cap.release()
     cv2.destroyAllWindows()
 if __name__ == "__main__":
