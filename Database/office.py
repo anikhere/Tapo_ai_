@@ -1,5 +1,8 @@
+import os
 import sqlite3
-DB_PATH = "office.db"
+
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DB_PATH = os.path.join(BASE_DIR, "office.db")
 
 
 def create_database():
@@ -33,6 +36,18 @@ def create_database():
             ADD COLUMN session_id TEXT
         """)
 
+    if "flagged" not in columns:
+        cursor.execute("""
+            ALTER TABLE activity_logs
+            ADD COLUMN flagged INTEGER NOT NULL DEFAULT 0
+        """)
+
+    if "review_note" not in columns:
+        cursor.execute("""
+            ALTER TABLE activity_logs
+            ADD COLUMN review_note TEXT
+        """)
+
     conn.commit()
     conn.close()
 
@@ -62,8 +77,10 @@ def insert_event(person_id, activity, confidence=None, session_id=None):
         VALUES (?, ?, ?, ?, ?)
     """, (person_id, activity, confidence, employee_id, session_id))
 
+    event_id = cursor.lastrowid
     conn.commit()
     conn.close()
+    return event_id
 def get_events():
     conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
