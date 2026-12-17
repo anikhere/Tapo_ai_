@@ -1,4 +1,3 @@
-
 import time
 from Database.office import insert_event
 
@@ -16,16 +15,21 @@ def process_phone_use(results, state, session_id):
         ids = boxes.id.int().cpu().tolist()
         classes = boxes.cls.int().cpu().tolist()
         coordinates = boxes.xyxy.cpu().tolist()
+        confidences = (
+            boxes.conf.cpu().tolist()
+            if boxes.conf is not None
+            else [None] * len(ids)
+        )
 
-        for obj_id, cls, coord in zip(ids, classes, coordinates):
+        for obj_id, cls, coord, conf in zip(ids, classes, coordinates, confidences):
 
             if cls == 0:
                 people.append((obj_id, coord))
 
             elif cls == 67:
-                phones.append((obj_id, coord))
+                phones.append((obj_id, coord, conf))
 
-    for ph_id, ph_coord in phones:
+    for ph_id, ph_coord, ph_conf in phones:
 
         px1, py1, px2, py2 = ph_coord
 
@@ -55,14 +59,19 @@ def process_phone_use(results, state, session_id):
 
                     if pe_id not in last_alert or current_time - last_alert[pe_id] > 30:
 
-                        insert_event(
+                        event_id = insert_event(
                             pe_id,
                             "PHONE_USE",
+                            confidence=ph_conf,
                             session_id=session_id
                         )
                         last_alert[pe_id] = current_time
 
-                        print(f"Phone use saved for Person {pe_id}")
+                        recorder = state.get("recorder")
+                        if recorder is not None:
+                            recorder.trigger(event_id, state.get("current_frame"))
+
+                        print(f"Phone use saved for Person {pe_id} (event {event_id})")
 
     for pe_id in list(state["phone_counter"].keys()):
 

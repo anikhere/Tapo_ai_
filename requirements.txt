@@ -1,0 +1,7 @@
+ultralytics
+opencv-python
+streamlit
+pandas
+imageio-ffmpeg
+python-dotenv
+lap

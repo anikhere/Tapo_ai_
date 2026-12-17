@@ -2,6 +2,14 @@ venv/
 __pycache__/
 *.pyc
 .env
+.env.*
+!.env.example
 *.mp4
 *.avi
 *.db
+*.db-wal
+*.db-shm
+*.db-journal
+media/
+node_modules/
+.next/
